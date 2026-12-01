@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Home - College Event Registration System{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+    <span class="hero-eyebrow">Campus Portal</span>
+    <h1>College Event Registration System</h1>
+    <p>Explore upcoming campus events, check live seat availability, and reserve your spot in moments.</p>
+</section>
+
+{% if events %}
+<div class="event-grid">
+    {% for event in events %}
+    {% set available = event.seats - event.reg_count %}
+    <article class="card">
+        <div class="card-badge-row">
+            <span class="badge badge-lavender">{{ event.event_date }}</span>
+            {% if available > 0 %}
+            <span class="badge badge-success">Open</span>
+            {% else %}
+            <span class="badge badge-danger">Full</span>
+            {% endif %}
+        </div>
+
+        <h2>{{ event.title }}</h2>
+
+        <p class="card-meta">
+            <span class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                {{ event.venue }}
+            </span>
+        </p>
+
+        <p class="card-desc">{{ event.description }}</p>
+
+        <p class="card-seats">
+            Seats: {{ event.seats - event.reg_count }} / {{ event.seats }} available
+        </p>
+
+        <div class="card-actions">
+            <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-small">View Details</a>
+            {% if event.seats - event.reg_count > 0 %}
+            <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-small btn-primary">Register Now</a>
+            {% else %}
+            <span class="btn btn-small btn-disabled">Fully Booked</span>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No events available yet.</p>
+</div>
+{% endif %}
+
+{% endblock %}

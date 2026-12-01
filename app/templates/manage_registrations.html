@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Registrations - College Event Registration System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="hero-eyebrow">Student Directory</span>
+        <h1>Manage Registrations</h1>
+        <p class="page-subtitle">Search, filter by event, and manage student registration records.</p>
+    </div>
+    <div class="admin-toolbar">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-small">← Back to Events</a>
+    </div>
+</div>
+
+<!-- Search and filter bar -->
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('manage_registrations') }}" class="filter-bar">
+        <input type="text" name="search" placeholder="Search by name or email..."
+               value="{{ search }}" class="filter-input">
+
+        <select name="event_id" class="filter-select">
+            <option value="">All Events</option>
+            {% for event in events %}
+            <option value="{{ event.id }}" {{ 'selected' if event_filter|string == event.id|string else '' }}>
+                {{ event.title }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-small">Filter</button>
+        {% if search or event_filter %}
+        <a href="{{ url_for('manage_registrations') }}" class="btn btn-small">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if registrations %}
+<p class="result-count">Showing {{ registrations|length }} of {{ total }} registration{{ 's' if total != 1 else '' }}.</p>
+
+<div class="table-wrapper">
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Student Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+            <th>Year</th>
+            <th>Event</th>
+            <th>Registered At</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for reg in registrations %}
+        <tr>
+            <td>#{{ reg.id }}</td>
+            <td><strong>{{ reg.name }}</strong></td>
+            <td>{{ reg.email }}</td>
+            <td>{{ reg.phone }}</td>
+            <td>{{ reg.department }}</td>
+            <td>{{ reg.year_of_study }}</td>
+            <td><span class="badge badge-lavender">{{ reg.event_title }}</span></td>
+            <td>{{ reg.registered_at }}</td>
+            <td class="actions">
+                <form method="POST" action="{{ url_for('delete_registration', reg_id=reg.id) }}"
+                      onsubmit="return confirm('Cancel this registration? This cannot be undone.');"
+                      style="display:inline;">
+                    <button type="submit" class="btn btn-small btn-danger">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="{{ url_for('manage_registrations', page=page-1, search=search, event_id=event_filter) }}" class="btn btn-small">← Prev</a>
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+        {% if p == page %}
+        <span class="btn btn-small btn-primary">{{ p }}</span>
+        {% else %}
+        <a href="{{ url_for('manage_registrations', page=p, search=search, event_id=event_filter) }}" class="btn btn-small">{{ p }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if page < total_pages %}
+    <a href="{{ url_for('manage_registrations', page=page+1, search=search, event_id=event_filter) }}" class="btn btn-small">Next →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+    <p class="empty-message" style="margin-top: 0;">No registrations found.</p>
+</div>
+{% endif %}
+
+{% endblock %}

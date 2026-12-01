@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} - College Event Registration System{% endblock %}
+
+{% block content %}
+<div class="back-link-row">
+    <a href="{{ url_for('index') }}" class="btn btn-small">← Back to Events</a>
+</div>
+
+<article class="detail-card">
+    <span class="hero-eyebrow">Event Details</span>
+    <h1>{{ event.title }}</h1>
+
+    <div class="detail-meta-grid">
+        <div class="detail-meta-item">
+            <span class="detail-meta-label">Date</span>
+            <span class="detail-meta-value">{{ event.event_date }}</span>
+        </div>
+        <div class="detail-meta-item">
+            <span class="detail-meta-label">Venue</span>
+            <span class="detail-meta-value">{{ event.venue }}</span>
+        </div>
+        <div class="detail-meta-item">
+            <span class="detail-meta-label">Seats Available</span>
+            <span class="detail-meta-value">{{ event.seats - event.reg_count }} / {{ event.seats }} available</span>
+        </div>
+    </div>
+
+    <p class="detail-desc">{{ event.description }}</p>
+
+    <div class="card-actions">
+        {% if event.seats - event.reg_count > 0 %}
+        <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-primary">Register Now</a>
+        {% else %}
+        <span class="btn btn-disabled">Fully Booked</span>
+        {% endif %}
+        <a href="{{ url_for('index') }}" class="btn">← Back to Events</a>
+    </div>
+</article>
+
+{% endblock %}

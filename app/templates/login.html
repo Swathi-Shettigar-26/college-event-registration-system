@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login - College Event Registration System{% endblock %}
+
+{% block content %}
+<div class="form-wrapper-narrow">
+    <div class="form-header-card">
+        <span class="hero-eyebrow">Admin Portal</span>
+        <h1>Admin Login</h1>
+        <p class="page-subtitle">Sign in to manage college events and student registrations.</p>
+    </div>
+
+    <form method="POST" class="event-form">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Log In</button>
+            <a href="{{ url_for('index') }}" class="btn">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
