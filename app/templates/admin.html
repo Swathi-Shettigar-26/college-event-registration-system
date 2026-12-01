@@ -302,12 +302,12 @@
             datasets: [{
                 label: 'Registrations',
                 data: {{ event_stats | map(attribute='reg_count') | list | tojson }},
-                backgroundColor: '#6344d4',
+                backgroundColor: '#7c5dfa',
                 borderRadius: 6
             }, {
                 label: 'Available Seats',
                 data: [{% for es in event_stats %}{{ es.seats - es.reg_count }}{{ ',' if not loop.last else '' }}{% endfor %}],
-                backgroundColor: '#d2c5ee',
+                backgroundColor: '#14b8a6',
                 borderRadius: 6
             }]
         },
@@ -317,18 +317,18 @@
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: { stepSize: 1, color: '#585073' },
-                    grid: { color: '#efeaf9' }
+                    ticks: { stepSize: 1, color: '#c3bae3' },
+                    grid: { color: 'rgba(155, 130, 255, 0.14)' }
                 },
                 x: {
-                    ticks: { color: '#585073' },
+                    ticks: { color: '#c3bae3' },
                     grid: { display: false }
                 }
             },
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: '#1d1636', usePointStyle: true, padding: 16 }
+                    labels: { color: '#f1eeff', usePointStyle: true, padding: 16 }
                 }
             }
         }
