@@ -7,35 +7,55 @@
     <a href="{{ url_for('index') }}" class="btn btn-small">← Back to Events</a>
 </div>
 
-<article class="detail-card">
-    <span class="hero-eyebrow">Event Details</span>
-    <h1>{{ event.title }}</h1>
+{% set available = event.seats - event.reg_count %}
+{% set raw_pct = ((event.reg_count / event.seats) * 100)|round|int if event.seats > 0 else 0 %}
+{% set fill_pct = 100 if raw_pct > 100 else (0 if raw_pct < 0 else raw_pct) %}
 
-    <div class="detail-meta-grid">
-        <div class="detail-meta-item">
-            <span class="detail-meta-label">Date</span>
-            <span class="detail-meta-value">{{ event.event_date }}</span>
+<div class="detail-layout">
+    <article class="detail-card">
+        <div class="card-badge-row" style="margin-bottom: 14px;">
+            <span class="hero-eyebrow" style="margin-bottom: 0;">Event Overview</span>
+            {% if available > 0 %}
+            <span class="badge badge-success">Open for Registration</span>
+            {% else %}
+            <span class="badge badge-danger">Fully Booked</span>
+            {% endif %}
         </div>
-        <div class="detail-meta-item">
-            <span class="detail-meta-label">Venue</span>
-            <span class="detail-meta-value">{{ event.venue }}</span>
-        </div>
-        <div class="detail-meta-item">
-            <span class="detail-meta-label">Seats Available</span>
-            <span class="detail-meta-value">{{ event.seats - event.reg_count }} / {{ event.seats }} available</span>
-        </div>
-    </div>
 
-    <p class="detail-desc">{{ event.description }}</p>
+        <h1>{{ event.title }}</h1>
 
-    <div class="card-actions">
-        {% if event.seats - event.reg_count > 0 %}
-        <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-primary">Register Now</a>
-        {% else %}
-        <span class="btn btn-disabled">Fully Booked</span>
-        {% endif %}
-        <a href="{{ url_for('index') }}" class="btn">← Back to Events</a>
-    </div>
-</article>
+        <p class="detail-desc">{{ event.description }}</p>
+    </article>
+
+    <aside class="detail-sidebar">
+        <h2>Event Summary</h2>
+        <div class="detail-meta-list">
+            <div class="detail-meta-item">
+                <span class="detail-meta-label">Date</span>
+                <span class="detail-meta-value">{{ event.event_date }}</span>
+            </div>
+            <div class="detail-meta-item">
+                <span class="detail-meta-label">Venue</span>
+                <span class="detail-meta-value">{{ event.venue }}</span>
+            </div>
+            <div class="detail-meta-item">
+                <span class="detail-meta-label">Availability</span>
+                <span class="detail-meta-value">{{ event.seats - event.reg_count }} / {{ event.seats }} seats available</span>
+                <div class="progress-track" style="margin-top: 8px;" aria-hidden="true">
+                    <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-actions" style="flex-direction: column;">
+            {% if event.seats - event.reg_count > 0 %}
+            <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-primary btn-block">Register Now</a>
+            {% else %}
+            <span class="btn btn-disabled btn-block">Fully Booked</span>
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="btn btn-block">← Back to Events</a>
+        </div>
+    </aside>
+</div>
 
 {% endblock %}

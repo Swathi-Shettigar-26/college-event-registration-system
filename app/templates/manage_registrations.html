@@ -3,106 +3,185 @@
 {% block title %}Manage Registrations - College Event Registration System{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div>
-        <span class="hero-eyebrow">Student Directory</span>
-        <h1>Manage Registrations</h1>
-        <p class="page-subtitle">Search, filter by event, and manage student registration records.</p>
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <div class="sidebar-heading">Admin Navigation</div>
+        <ul class="sidebar-nav">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="9"></rect>
+                        <rect x="14" y="3" width="7" height="5"></rect>
+                        <rect x="14" y="12" width="7" height="9"></rect>
+                        <rect x="3" y="16" width="7" height="5"></rect>
+                    </svg>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('manage_registrations') }}" class="active">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Manage Registrations
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('add_event') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    Add New Event
+                </a>
+            </li>
+        </ul>
+
+        <hr class="sidebar-divider">
+
+        <div class="sidebar-heading">Portal</div>
+        <ul class="sidebar-nav">
+            <li>
+                <a href="{{ url_for('index') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    Public Homepage
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_logout') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <div class="admin-main">
+        <div class="page-header">
+            <div>
+                <span class="hero-eyebrow">Student Directory</span>
+                <h1>Manage Registrations</h1>
+                <p class="page-subtitle">Search, filter by event, and manage student registration records.</p>
+            </div>
+            <div class="admin-toolbar">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-small">← Back to Events</a>
+            </div>
+        </div>
+
+        <!-- Search and filter bar -->
+        <div class="filter-card">
+            <form method="GET" action="{{ url_for('manage_registrations') }}" class="filter-bar">
+                <input type="text" name="search" placeholder="Search by name or email..."
+                       value="{{ search }}" class="filter-input">
+
+                <select name="event_id" class="filter-select">
+                    <option value="">All Events</option>
+                    {% for event in events %}
+                    <option value="{{ event.id }}" {{ 'selected' if event_filter|string == event.id|string else '' }}>
+                        {{ event.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="btn btn-primary btn-small">Filter</button>
+                {% if search or event_filter %}
+                <a href="{{ url_for('manage_registrations') }}" class="btn btn-small">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="panel-card">
+            {% if registrations %}
+            <div class="panel-header">
+                <p class="result-count" style="margin-bottom: 0;">Showing {{ registrations|length }} of {{ total }} registration{{ 's' if total != 1 else '' }}.</p>
+                {% if total_pages > 1 %}
+                <span class="badge badge-lavender">Page {{ page }} of {{ total_pages }}</span>
+                {% endif %}
+            </div>
+
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Department</th>
+                            <th>Year</th>
+                            <th>Event</th>
+                            <th>Registered At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reg in registrations %}
+                        <tr>
+                            <td>#{{ reg.id }}</td>
+                            <td>
+                                <span class="student-cell">
+                                    <span class="avatar-circle">{{ reg.name[0]|upper if reg.name else '?' }}</span>
+                                    <strong>{{ reg.name }}</strong>
+                                </span>
+                            </td>
+                            <td>{{ reg.email }}</td>
+                            <td>{{ reg.phone }}</td>
+                            <td>{{ reg.department }}</td>
+                            <td>{{ reg.year_of_study }}</td>
+                            <td><span class="badge badge-lavender">{{ reg.event_title }}</span></td>
+                            <td>{{ reg.registered_at }}</td>
+                            <td class="actions">
+                                <form method="POST" action="{{ url_for('delete_registration', reg_id=reg.id) }}"
+                                      onsubmit="return confirm('Cancel this registration? This cannot be undone.');"
+                                      style="display:inline;">
+                                    <button type="submit" class="btn btn-small btn-danger">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                {% if page > 1 %}
+                <a href="{{ url_for('manage_registrations', page=page-1, search=search, event_id=event_filter) }}" class="btn btn-small">← Prev</a>
+                {% endif %}
+
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p == page %}
+                    <span class="btn btn-small btn-primary">{{ p }}</span>
+                    {% else %}
+                    <a href="{{ url_for('manage_registrations', page=p, search=search, event_id=event_filter) }}" class="btn btn-small">{{ p }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page < total_pages %}
+                <a href="{{ url_for('manage_registrations', page=page+1, search=search, event_id=event_filter) }}" class="btn btn-small">Next →</a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state">
+                <p class="empty-message">No registrations found.</p>
+            </div>
+            {% endif %}
+        </div>
     </div>
-    <div class="admin-toolbar">
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-small">← Back to Events</a>
-    </div>
 </div>
-
-<!-- Search and filter bar -->
-<div class="filter-card">
-    <form method="GET" action="{{ url_for('manage_registrations') }}" class="filter-bar">
-        <input type="text" name="search" placeholder="Search by name or email..."
-               value="{{ search }}" class="filter-input">
-
-        <select name="event_id" class="filter-select">
-            <option value="">All Events</option>
-            {% for event in events %}
-            <option value="{{ event.id }}" {{ 'selected' if event_filter|string == event.id|string else '' }}>
-                {{ event.title }}
-            </option>
-            {% endfor %}
-        </select>
-
-        <button type="submit" class="btn btn-primary btn-small">Filter</button>
-        {% if search or event_filter %}
-        <a href="{{ url_for('manage_registrations') }}" class="btn btn-small">Clear</a>
-        {% endif %}
-    </form>
-</div>
-
-{% if registrations %}
-<p class="result-count">Showing {{ registrations|length }} of {{ total }} registration{{ 's' if total != 1 else '' }}.</p>
-
-<div class="table-wrapper">
-<table class="admin-table">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Student Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Department</th>
-            <th>Year</th>
-            <th>Event</th>
-            <th>Registered At</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for reg in registrations %}
-        <tr>
-            <td>#{{ reg.id }}</td>
-            <td><strong>{{ reg.name }}</strong></td>
-            <td>{{ reg.email }}</td>
-            <td>{{ reg.phone }}</td>
-            <td>{{ reg.department }}</td>
-            <td>{{ reg.year_of_study }}</td>
-            <td><span class="badge badge-lavender">{{ reg.event_title }}</span></td>
-            <td>{{ reg.registered_at }}</td>
-            <td class="actions">
-                <form method="POST" action="{{ url_for('delete_registration', reg_id=reg.id) }}"
-                      onsubmit="return confirm('Cancel this registration? This cannot be undone.');"
-                      style="display:inline;">
-                    <button type="submit" class="btn btn-small btn-danger">Cancel</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-</div>
-
-<!-- Pagination -->
-{% if total_pages > 1 %}
-<div class="pagination">
-    {% if page > 1 %}
-    <a href="{{ url_for('manage_registrations', page=page-1, search=search, event_id=event_filter) }}" class="btn btn-small">← Prev</a>
-    {% endif %}
-
-    {% for p in range(1, total_pages + 1) %}
-        {% if p == page %}
-        <span class="btn btn-small btn-primary">{{ p }}</span>
-        {% else %}
-        <a href="{{ url_for('manage_registrations', page=p, search=search, event_id=event_filter) }}" class="btn btn-small">{{ p }}</a>
-        {% endif %}
-    {% endfor %}
-
-    {% if page < total_pages %}
-    <a href="{{ url_for('manage_registrations', page=page+1, search=search, event_id=event_filter) }}" class="btn btn-small">Next →</a>
-    {% endif %}
-</div>
-{% endif %}
-
-{% else %}
-<div class="empty-state">
-    <p class="empty-message" style="margin-top: 0;">No registrations found.</p>
-</div>
-{% endif %}
 
 {% endblock %}

@@ -3,19 +3,60 @@
 {% block title %}Home - College Event Registration System{% endblock %}
 
 {% block content %}
-<section class="hero-banner">
-    <span class="hero-eyebrow">Campus Portal</span>
-    <h1>College Event Registration System</h1>
-    <p>Explore upcoming campus events, check live seat availability, and reserve your spot in moments.</p>
+<section class="hero-showcase">
+    <div class="hero-copy">
+        <span class="hero-eyebrow">Campus Events Portal</span>
+        <h1>College Event Registration System</h1>
+        <p>Explore upcoming technical talks, hackathons, workshops, and cultural fests across campus. View live seat availability and reserve your spot online.</p>
+        <div class="hero-highlights">
+            <span class="hero-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                {{ events|length }} Listed Event{{ 's' if events|length != 1 else '' }}
+            </span>
+            <span class="hero-chip">Live Seat Availability</span>
+            <span class="hero-chip">Instant Confirmation</span>
+        </div>
+    </div>
+
+    <div class="hero-guide-card">
+        <div class="hero-guide-title">How Student Registration Works</div>
+        <ol class="guide-steps">
+            <li><span class="guide-num">1</span> Browse upcoming events &amp; check seats</li>
+            <li><span class="guide-num">2</span> Open an event and enter your student details</li>
+            <li><span class="guide-num">3</span> Receive instant registration confirmation</li>
+        </ol>
+    </div>
 </section>
+
+<div class="section-bar">
+    <h2>Upcoming Campus Events</h2>
+    {% if events %}
+    <span class="badge badge-lavender">{{ events|length }} event{{ 's' if events|length != 1 else '' }} available</span>
+    {% endif %}
+</div>
 
 {% if events %}
 <div class="event-grid">
     {% for event in events %}
     {% set available = event.seats - event.reg_count %}
+    {% set raw_pct = ((event.reg_count / event.seats) * 100)|round|int if event.seats > 0 else 0 %}
+    {% set fill_pct = 100 if raw_pct > 100 else (0 if raw_pct < 0 else raw_pct) %}
     <article class="card">
-        <div class="card-badge-row">
-            <span class="badge badge-lavender">{{ event.event_date }}</span>
+        <div class="card-top-band">
+            <span class="badge badge-white">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                {{ event.event_date }}
+            </span>
             {% if available > 0 %}
             <span class="badge badge-success">Open</span>
             {% else %}
@@ -23,38 +64,54 @@
             {% endif %}
         </div>
 
-        <h2>{{ event.title }}</h2>
+        <div class="card-body">
+            <h2>{{ event.title }}</h2>
 
-        <p class="card-meta">
-            <span class="meta-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-                {{ event.venue }}
-            </span>
-        </p>
+            <p class="card-meta">
+                <span class="meta-item">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    {{ event.venue }}
+                </span>
+            </p>
 
-        <p class="card-desc">{{ event.description }}</p>
+            <p class="card-desc">{{ event.description }}</p>
 
-        <p class="card-seats">
-            Seats: {{ event.seats - event.reg_count }} / {{ event.seats }} available
-        </p>
+            <div class="seat-meter">
+                <p class="card-seats">
+                    Seats: {{ event.seats - event.reg_count }} / {{ event.seats }} available
+                </p>
+                <div class="progress-track" aria-hidden="true">
+                    <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>
+                </div>
+            </div>
 
-        <div class="card-actions">
-            <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-small">View Details</a>
-            {% if event.seats - event.reg_count > 0 %}
-            <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-small btn-primary">Register Now</a>
-            {% else %}
-            <span class="btn btn-small btn-disabled">Fully Booked</span>
-            {% endif %}
+            <div class="card-actions">
+                <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-small">View Details</a>
+                {% if event.seats - event.reg_count > 0 %}
+                <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-small btn-primary">Register Now</a>
+                {% else %}
+                <span class="btn btn-small btn-disabled">Fully Booked</span>
+                {% endif %}
+            </div>
         </div>
     </article>
     {% endfor %}
 </div>
 {% else %}
 <div class="empty-state">
-    <p>No events available yet.</p>
+    <div class="empty-state-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+    </div>
+    <p style="font-weight: 600; color: var(--bg-lavender-deep); margin-bottom: 6px;">No events available yet.</p>
+    <p class="empty-message">Check back soon or sign in to the admin portal to publish campus events.</p>
 </div>
 {% endif %}
 

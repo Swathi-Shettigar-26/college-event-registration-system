@@ -3,29 +3,43 @@
 {% block title %}Admin Login - College Event Registration System{% endblock %}
 
 {% block content %}
-<div class="form-wrapper-narrow">
-    <div class="form-header-card">
-        <span class="hero-eyebrow">Admin Portal</span>
-        <h1>Admin Login</h1>
-        <p class="page-subtitle">Sign in to manage college events and student registrations.</p>
+<div class="split-shell split-shell-compact">
+    <aside class="split-aside">
+        <div>
+            <span class="hero-eyebrow">Admin Portal</span>
+            <h1>Admin Login</h1>
+            <p>Sign in with your administrator credentials to access the event management console and registration analytics.</p>
+        </div>
+
+        <div class="aside-info-box">
+            <div class="aside-info-title">Management Capabilities</div>
+            <ul class="aside-list">
+                <li><span class="aside-dot"></span> Monitor event &amp; seat analytics</li>
+                <li><span class="aside-dot"></span> Create, edit &amp; remove events</li>
+                <li><span class="aside-dot"></span> Search &amp; manage registrations</li>
+            </ul>
+        </div>
+    </aside>
+
+    <div class="split-main">
+        <div class="split-main-title">Sign In to Continue</div>
+        <form method="POST" class="event-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" placeholder="Enter admin username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Enter password" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Log In</button>
+                <a href="{{ url_for('index') }}" class="btn">Cancel</a>
+            </div>
+        </form>
     </div>
-
-    <form method="POST" class="event-form">
-        <div class="form-group">
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" required autofocus>
-        </div>
-
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required>
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Log In</button>
-            <a href="{{ url_for('index') }}" class="btn">Cancel</a>
-        </div>
-    </form>
 </div>
 
 {% endblock %}

@@ -3,52 +3,70 @@
 {% block title %}{{ "Edit Event" if editing else "Add Event" }} - College Event Registration System{% endblock %}
 
 {% block content %}
-<div class="form-wrapper">
-    <div class="form-header-card">
-        <span class="hero-eyebrow">{{ "Update Event" if editing else "Create Event" }}</span>
-        <h1>{{ "Edit Event" if editing else "Add New Event" }}</h1>
-        <p class="page-subtitle">Enter the event details, schedule, venue, and seat capacity below.</p>
+<div class="back-link-row" style="max-width: 920px; margin: 0 auto 14px;">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-small">← Back to Dashboard</a>
+</div>
+
+<div class="split-shell">
+    <aside class="split-aside">
+        <div>
+            <span class="hero-eyebrow">{{ "Update Event" if editing else "Create Event" }}</span>
+            <h1>{{ "Edit Event" if editing else "Add New Event" }}</h1>
+            <p>Configure the event title, schedule, campus venue, and seat limit for student registrations.</p>
+        </div>
+
+        <div class="aside-info-box">
+            <div class="aside-info-title">Event Checklist</div>
+            <ul class="aside-list">
+                <li><span class="aside-dot"></span> Title and venue are required</li>
+                <li><span class="aside-dot"></span> Seat capacity must be positive</li>
+                <li><span class="aside-dot"></span> Published events appear on Home</li>
+            </ul>
+        </div>
+    </aside>
+
+    <div class="split-main">
+        <div class="split-main-title">Event Details</div>
+        <form method="POST" class="event-form">
+            <div class="form-group">
+                <label for="title">Title *</label>
+                <input type="text" id="title" name="title" placeholder="e.g. Tech Talk 2026"
+                       value="{{ event.get('title', '') if event else '' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" placeholder="Brief summary of the event...">{{ event.get('description', '') if event else '' }}</textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="event_date">Event Date *</label>
+                    <input type="date" id="event_date" name="event_date"
+                           value="{{ event.get('event_date', '') if event else '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="seats">Seats *</label>
+                    <input type="number" id="seats" name="seats" min="1" placeholder="e.g. 100"
+                           value="{{ event.get('seats', '') if event else '' }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="venue">Venue *</label>
+                <input type="text" id="venue" name="venue" placeholder="e.g. Auditorium A"
+                       value="{{ event.get('venue', '') if event else '' }}" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    {{ "Update Event" if editing else "Create Event" }}
+                </button>
+                <a href="{{ url_for('admin_dashboard') }}" class="btn">Cancel</a>
+            </div>
+        </form>
     </div>
-
-    <form method="POST" class="event-form">
-        <div class="form-group">
-            <label for="title">Title *</label>
-            <input type="text" id="title" name="title"
-                   value="{{ event.get('title', '') if event else '' }}" required>
-        </div>
-
-        <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description" name="description" rows="4">{{ event.get('description', '') if event else '' }}</textarea>
-        </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label for="event_date">Event Date *</label>
-                <input type="date" id="event_date" name="event_date"
-                       value="{{ event.get('event_date', '') if event else '' }}" required>
-            </div>
-
-            <div class="form-group">
-                <label for="seats">Seats *</label>
-                <input type="number" id="seats" name="seats" min="1"
-                       value="{{ event.get('seats', '') if event else '' }}" required>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label for="venue">Venue *</label>
-            <input type="text" id="venue" name="venue"
-                   value="{{ event.get('venue', '') if event else '' }}" required>
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-                {{ "Update Event" if editing else "Create Event" }}
-            </button>
-            <a href="{{ url_for('admin_dashboard') }}" class="btn">Cancel</a>
-        </div>
-    </form>
 </div>
 
 {% endblock %}
