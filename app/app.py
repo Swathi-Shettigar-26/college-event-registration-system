@@ -16,15 +16,30 @@ app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key')
 # Database helper
 # ---------------------------------------------------------------------------
 
+
 def get_db_connection():
     """Create and return a MySQL database connection."""
-    connection = mysql.connector.connect(
-        host=os.environ.get('DB_HOST', 'localhost'),
-        user=os.environ.get('DB_USER', 'root'),
-        password=os.environ.get('DB_PASSWORD', ''),
-        database=os.environ.get('DB_NAME', 'event_registration')
-    )
+
+    db_config = {
+        'host': os.environ.get('DB_HOST', 'localhost'),
+        'port': int(os.environ.get('DB_PORT', 3306)),
+        'user': os.environ.get('DB_USER', 'root'),
+        'password': os.environ.get('DB_PASSWORD', ''),
+        'database': os.environ.get('DB_NAME', 'event_registration')
+    }
+
+    # Enable secure TLS for TiDB Cloud
+    if os.environ.get('DB_SSL', 'false').lower() == 'true':
+        import certifi
+        db_config.update({
+            'ssl_ca': certifi.where(),
+            'ssl_verify_cert': True,
+            'ssl_verify_identity': True
+        })
+
+    connection = mysql.connector.connect(**db_config)
     return connection
+
 
 
 # ---------------------------------------------------------------------------
