@@ -1,0 +1,38 @@
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: event-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: event_registration
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    container_name: event-flask
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword123
+      DB_NAME: event_registration
+      SECRET_KEY: change-this-to-a-long-random-secret
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
