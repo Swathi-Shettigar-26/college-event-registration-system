@@ -1,0 +1,6 @@
+flask
+mysql-connector-python
+gunicorn
+python-dotenv
+werkzeug
+certifi
