@@ -24,8 +24,12 @@ def get_db_connection():
         'port': int(os.environ.get('DB_PORT', 3306)),
         'user': os.environ.get('DB_USER', 'root'),
         'password': os.environ.get('DB_PASSWORD', ''),
-        'database': os.environ.get('DB_NAME', 'event_registration')
+        'database': os.environ.get('DB_NAME', 'event_registration'),
+        'connection_timeout': 10,
+        'autocommit': False
     }
+
+    return mysql.connector.connect(**db_config)
 
     # Enable secure TLS for TiDB Cloud
     if os.environ.get('DB_SSL', 'false').lower() == 'true':
@@ -137,6 +141,7 @@ def register_event(event_id):
         year_of_study = request.form.get('year_of_study', '').strip()
 
         # Validate input
+         # Validate input
         error = _validate_registration(name, email, phone, department, year_of_study)
         if error:
             flash(error, 'error')
