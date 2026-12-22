@@ -5,12 +5,11 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-
+ 
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key')
-
+app.secret_key = os.environ['SECRET_KEY']
 
 # ---------------------------------------------------------------------------
 # Database helper
