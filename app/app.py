@@ -129,53 +129,71 @@ def event_detail(event_id):
 # Student registration routes
 # ---------------------------------------------------------------------------
 
+
 @app.route('/events/<int:event_id>/register', methods=['GET', 'POST'])
 def register_event(event_id):
-    """Registration form for a student to register for an event."""
+    """Register a student for an event with database error handling."""
+
     if request.method == 'POST':
-        # Collect form data
         name = request.form.get('name', '').strip()
         email = request.form.get('email', '').strip()
         phone = request.form.get('phone', '').strip()
         department = request.form.get('department', '').strip()
         year_of_study = request.form.get('year_of_study', '').strip()
 
-        # Validate input
-         # Validate input
-        error = _validate_registration(name, email, phone, department, year_of_study)
+        form_data = {
+            'name': name,
+            'email': email,
+            'phone': phone,
+            'department': department,
+            'year_of_study': year_of_study
+        }
+
+        error = _validate_registration(
+            name, email, phone, department, year_of_study
+        )
+
         if error:
             flash(error, 'error')
-            # Re-fetch the event for the template
+
             try:
                 conn = get_db_connection()
                 cursor = conn.cursor(dictionary=True)
                 try:
-                    cursor.execute('SELECT * FROM events WHERE id = %s', (event_id,))
+                    cursor.execute(
+                        'SELECT * FROM events WHERE id = %s', (event_id,)
+                    )
                     event = cursor.fetchone()
                 finally:
                     cursor.close()
                     conn.close()
+
             except mysql.connector.Error:
-                event = None
+                app.logger.exception("Failed to fetch event")
+                flash('Unable to load event. Please try again later.', 'error')
+                return redirect(url_for('index'))
 
             if not event:
                 flash('Event not found.', 'error')
                 return redirect(url_for('index'))
 
-            return render_template('register.html', event=event,
-                                   form={'name': name, 'email': email,
-                                         'phone': phone, 'department': department,
-                                         'year_of_study': year_of_study})
+            return render_template(
+                'register.html', event=event, form=form_data
+            )
 
-        # Attempt registration with transaction for seat safety
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        conn = None
+        cursor = None
+        event = None
+
         try:
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True)
+
             conn.start_transaction()
 
-            # Lock the event row to prevent overselling seats
             cursor.execute(
-                'SELECT * FROM events WHERE id = %s FOR UPDATE', (event_id,)
+                'SELECT * FROM events WHERE id = %s FOR UPDATE',
+                (event_id,)
             )
             event = cursor.fetchone()
 
@@ -184,60 +202,92 @@ def register_event(event_id):
                 flash('Event not found.', 'error')
                 return redirect(url_for('index'))
 
-            # Count current registrations
             cursor.execute(
-                'SELECT COUNT(*) AS reg_count FROM registrations WHERE event_id = %s',
+                'SELECT COUNT(*) AS reg_count FROM registrations '
+                'WHERE event_id = %s',
                 (event_id,)
             )
             reg_count = cursor.fetchone()['reg_count']
 
             if reg_count >= event['seats']:
                 conn.rollback()
-                flash('Sorry, this event is fully booked. No seats available.', 'error')
-                return render_template('register.html', event=event,
-                                       form={'name': name, 'email': email,
-                                             'phone': phone, 'department': department,
-                                             'year_of_study': year_of_study})
+                flash(
+                    'Sorry, this event is fully booked. No seats available.',
+                    'error'
+                )
+                return render_template(
+                    'register.html', event=event, form=form_data
+                )
 
-            # Insert registration
             cursor.execute(
-                'INSERT INTO registrations (event_id, name, email, phone, department, year_of_study) '
+                'INSERT INTO registrations '
+                '(event_id, name, email, phone, department, year_of_study) '
                 'VALUES (%s, %s, %s, %s, %s, %s)',
                 (event_id, name, email, phone, department, int(year_of_study))
             )
+
             conn.commit()
 
         except mysql.connector.IntegrityError:
-            # Duplicate email for this event
-            conn.rollback()
-            # Re-fetch event for template
-            cursor2 = conn.cursor(dictionary=True)
-            try:
-                cursor2.execute('SELECT * FROM events WHERE id = %s', (event_id,))
-                event = cursor2.fetchone()
-            finally:
-                cursor2.close()
+            if conn:
+                conn.rollback()
 
-            flash('You have already registered for this event with this email address.', 'error')
-            return render_template('register.html', event=event,
-                                   form={'name': name, 'email': email,
-                                         'phone': phone, 'department': department,
-                                         'year_of_study': year_of_study})
+            flash(
+                'You have already registered for this event with this email address.',
+                'error'
+            )
+
+            if event:
+                return render_template(
+                    'register.html', event=event, form=form_data
+                )
+
+            return redirect(url_for('index'))
+
+        except mysql.connector.Error:
+            if conn:
+                conn.rollback()
+
+            app.logger.exception("Event registration database error")
+            flash(
+                'Registration failed due to a database error. Please try again later.',
+                'error'
+            )
+            return redirect(url_for('index'))
+
         finally:
-            cursor.close()
-            conn.close()
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
-        return render_template('registration_success.html', event=event, name=name)
+        return render_template(
+            'registration_success.html', event=event, name=name
+        )
 
-    # GET — show registration form
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    # GET: Display registration form
+    conn = None
+    cursor = None
+
     try:
-        cursor.execute('SELECT * FROM events WHERE id = %s', (event_id,))
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            'SELECT * FROM events WHERE id = %s', (event_id,)
+        )
         event = cursor.fetchone()
+
+    except mysql.connector.Error:
+        app.logger.exception("Failed to load registration page")
+        flash('Unable to load event. Please try again later.', 'error')
+        return redirect(url_for('index'))
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
     if not event:
         flash('Event not found.', 'error')
