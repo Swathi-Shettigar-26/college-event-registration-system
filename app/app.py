@@ -5,12 +5,11 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-
+ 
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key')
-
+app.secret_key = os.environ['SECRET_KEY']
 
 # ---------------------------------------------------------------------------
 # Database helper
@@ -25,8 +24,12 @@ def get_db_connection():
         'port': int(os.environ.get('DB_PORT', 3306)),
         'user': os.environ.get('DB_USER', 'root'),
         'password': os.environ.get('DB_PASSWORD', ''),
-        'database': os.environ.get('DB_NAME', 'event_registration')
+        'database': os.environ.get('DB_NAME', 'event_registration'),
+        'connection_timeout': 10,
+        'autocommit': False
     }
+
+    return mysql.connector.connect(**db_config)
 
     # Enable secure TLS for TiDB Cloud
     if os.environ.get('DB_SSL', 'false').lower() == 'true':
@@ -138,6 +141,7 @@ def register_event(event_id):
         year_of_study = request.form.get('year_of_study', '').strip()
 
         # Validate input
+         # Validate input
         error = _validate_registration(name, email, phone, department, year_of_study)
         if error:
             flash(error, 'error')
@@ -248,9 +252,9 @@ def register_event(event_id):
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    """Admin login page."""
-    # Already logged in — go to dashboard
-    if 'admin_logged_in' in session:
+    """Secure admin login page."""
+
+    if session.get('admin_logged_in'):
         return redirect(url_for('admin_dashboard'))
 
     if request.method == 'POST':
@@ -261,25 +265,32 @@ def admin_login():
             flash('Username and password are required.', 'error')
             return render_template('login.html')
 
-        # Look up admin in DB
         try:
             conn = get_db_connection()
             cursor = conn.cursor(dictionary=True)
+
             try:
                 cursor.execute(
-                    'SELECT * FROM admins WHERE username = %s', (username,)
+                    'SELECT * FROM admins WHERE username = %s',
+                    (username,)
                 )
                 admin = cursor.fetchone()
             finally:
                 cursor.close()
                 conn.close()
+
         except mysql.connector.Error:
+            app.logger.exception("Admin login database error")
             flash('Database error. Please try again later.', 'error')
             return render_template('login.html')
 
-        if admin and check_password_hash(admin['password_hash'], password):
+        if admin and check_password_hash(
+            admin['password_hash'], password
+        ):
+            session.clear()
             session['admin_logged_in'] = True
             session['admin_username'] = admin['username']
+
             flash('Logged in successfully.', 'success')
             return redirect(url_for('admin_dashboard'))
 
@@ -292,11 +303,9 @@ def admin_login():
 @app.route('/admin/logout')
 def admin_logout():
     """Log out the admin and clear session."""
-    session.pop('admin_logged_in', None)
-    session.pop('admin_username', None)
+    session.clear()
     flash('You have been logged out.', 'success')
     return redirect(url_for('admin_login'))
-
 
 # ---------------------------------------------------------------------------
 # Admin routes — event CRUD (all protected)
@@ -583,49 +592,33 @@ def delete_registration(reg_id):
 # ---------------------------------------------------------------------------
 # Validation helpers
 # ---------------------------------------------------------------------------
-
-def _validate_event(title, event_date, venue, seats):
-    """Return an error message string, or None if valid."""
-    if not title:
-        return 'Title is required.'
-    if not venue:
-        return 'Venue is required.'
-    if not event_date:
-        return 'Event date is required.'
-    # Check date format
-    from datetime import datetime
-    try:
-        datetime.strptime(event_date, '%Y-%m-%d')
-    except ValueError:
-        return 'Event date must be a valid date (YYYY-MM-DD).'
-    # Check seats
-    if not seats:
-        return 'Seats are required.'
-    try:
-        seats_int = int(seats)
-        if seats_int <= 0:
-            return 'Seats must be a positive integer.'
-    except ValueError:
-        return 'Seats must be a positive integer.'
-    return None
-
-
 def _validate_registration(name, email, phone, department, year_of_study):
-    """Return an error message string, or None if valid."""
+    """Validate student registration details."""
+
     if not name:
         return 'Full Name is required.'
+    if len(name) < 2 or len(name) > 100:
+        return 'Name must be between 2 and 100 characters.'
+    if not re.match(r"^[A-Za-z ]+$", name):
+        return 'Name must contain only letters and spaces.'
+
     if not email:
         return 'Email Address is required.'
-    # Basic email format check
+    if len(email) > 254:
+        return 'Email address is too long.'
     if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email):
         return 'Please enter a valid email address.'
+
     if not phone:
         return 'Phone Number is required.'
-    # Phone: digits, optional leading +, 7-15 digits
     if not re.match(r'^\+?\d{7,15}$', phone):
         return 'Please enter a valid phone number (7-15 digits).'
+
     if not department:
         return 'Department is required.'
+    if len(department) > 100:
+        return 'Department name is too long.'
+
     if not year_of_study:
         return 'Year of Study is required.'
     try:
@@ -634,8 +627,8 @@ def _validate_registration(name, email, phone, department, year_of_study):
             return 'Year of Study must be between 1 and 6.'
     except ValueError:
         return 'Year of Study must be a number.'
-    return None
 
+    return None
 
 # ---------------------------------------------------------------------------
 # Entry point
