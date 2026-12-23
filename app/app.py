@@ -252,9 +252,9 @@ def register_event(event_id):
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    """Admin login page."""
-    # Already logged in — go to dashboard
-    if 'admin_logged_in' in session:
+    """Secure admin login page."""
+
+    if session.get('admin_logged_in'):
         return redirect(url_for('admin_dashboard'))
 
     if request.method == 'POST':
@@ -265,25 +265,32 @@ def admin_login():
             flash('Username and password are required.', 'error')
             return render_template('login.html')
 
-        # Look up admin in DB
         try:
             conn = get_db_connection()
             cursor = conn.cursor(dictionary=True)
+
             try:
                 cursor.execute(
-                    'SELECT * FROM admins WHERE username = %s', (username,)
+                    'SELECT * FROM admins WHERE username = %s',
+                    (username,)
                 )
                 admin = cursor.fetchone()
             finally:
                 cursor.close()
                 conn.close()
+
         except mysql.connector.Error:
+            app.logger.exception("Admin login database error")
             flash('Database error. Please try again later.', 'error')
             return render_template('login.html')
 
-        if admin and check_password_hash(admin['password_hash'], password):
+        if admin and check_password_hash(
+            admin['password_hash'], password
+        ):
+            session.clear()
             session['admin_logged_in'] = True
             session['admin_username'] = admin['username']
+
             flash('Logged in successfully.', 'success')
             return redirect(url_for('admin_dashboard'))
 
@@ -296,11 +303,9 @@ def admin_login():
 @app.route('/admin/logout')
 def admin_logout():
     """Log out the admin and clear session."""
-    session.pop('admin_logged_in', None)
-    session.pop('admin_username', None)
+    session.clear()
     flash('You have been logged out.', 'success')
     return redirect(url_for('admin_login'))
-
 
 # ---------------------------------------------------------------------------
 # Admin routes — event CRUD (all protected)
