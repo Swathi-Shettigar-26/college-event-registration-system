@@ -4,9 +4,7 @@
 
 {% block content %}
 <div class="admin-shell">
-    <aside class="admin-sidebar">
-        <div class="sidebar-heading">Admin Navigation</div>
-        <ul class="sidebar-nav">
+ <div class="sidebar-heading" id="admin-navigation-heading">Admin Navigation</div>        <ul class="sidebar-nav">
             <li>
                 <a href="{{ url_for('admin_dashboard') }}" class="active">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -178,10 +176,10 @@
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Event</th>
-                                <th>Total Seats</th>
-                                <th>Registered</th>
-                                <th>Available</th>
+                               <th scope="col">Event</th>
+<th scope="col">Total Seats</th>
+<th scope="col">Registered</th>
+<th scope="col">Available</th>
                             </tr>
                         </thead>
                         <tbody>
