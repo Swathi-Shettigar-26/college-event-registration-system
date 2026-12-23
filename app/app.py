@@ -587,49 +587,33 @@ def delete_registration(reg_id):
 # ---------------------------------------------------------------------------
 # Validation helpers
 # ---------------------------------------------------------------------------
-
-def _validate_event(title, event_date, venue, seats):
-    """Return an error message string, or None if valid."""
-    if not title:
-        return 'Title is required.'
-    if not venue:
-        return 'Venue is required.'
-    if not event_date:
-        return 'Event date is required.'
-    # Check date format
-    from datetime import datetime
-    try:
-        datetime.strptime(event_date, '%Y-%m-%d')
-    except ValueError:
-        return 'Event date must be a valid date (YYYY-MM-DD).'
-    # Check seats
-    if not seats:
-        return 'Seats are required.'
-    try:
-        seats_int = int(seats)
-        if seats_int <= 0:
-            return 'Seats must be a positive integer.'
-    except ValueError:
-        return 'Seats must be a positive integer.'
-    return None
-
-
 def _validate_registration(name, email, phone, department, year_of_study):
-    """Return an error message string, or None if valid."""
+    """Validate student registration details."""
+
     if not name:
         return 'Full Name is required.'
+    if len(name) < 2 or len(name) > 100:
+        return 'Name must be between 2 and 100 characters.'
+    if not re.match(r"^[A-Za-z ]+$", name):
+        return 'Name must contain only letters and spaces.'
+
     if not email:
         return 'Email Address is required.'
-    # Basic email format check
+    if len(email) > 254:
+        return 'Email address is too long.'
     if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email):
         return 'Please enter a valid email address.'
+
     if not phone:
         return 'Phone Number is required.'
-    # Phone: digits, optional leading +, 7-15 digits
     if not re.match(r'^\+?\d{7,15}$', phone):
         return 'Please enter a valid phone number (7-15 digits).'
+
     if not department:
         return 'Department is required.'
+    if len(department) > 100:
+        return 'Department name is too long.'
+
     if not year_of_study:
         return 'Year of Study is required.'
     try:
@@ -638,8 +622,8 @@ def _validate_registration(name, email, phone, department, year_of_study):
             return 'Year of Study must be between 1 and 6.'
     except ValueError:
         return 'Year of Study must be a number.'
-    return None
 
+    return None
 
 # ---------------------------------------------------------------------------
 # Entry point
