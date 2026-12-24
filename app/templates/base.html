@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <nav class="navbar">
         <div class="nav-inner">
             <a href="/" class="nav-brand">
@@ -33,7 +34,7 @@
     </nav>
 
     <!-- Flash messages -->
-    <main class="container">
+     <main class="container" id="main-content" tabindex="-1"></main>
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
