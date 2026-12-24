@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import re
 from functools import wraps
@@ -5,12 +6,11 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-
+ 
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key')
-
+app.secret_key = os.environ['SECRET_KEY']
 
 # ---------------------------------------------------------------------------
 # Database helper
@@ -25,8 +25,12 @@ def get_db_connection():
         'port': int(os.environ.get('DB_PORT', 3306)),
         'user': os.environ.get('DB_USER', 'root'),
         'password': os.environ.get('DB_PASSWORD', ''),
-        'database': os.environ.get('DB_NAME', 'event_registration')
+        'database': os.environ.get('DB_NAME', 'event_registration'),
+        'connection_timeout': 10,
+        'autocommit': False
     }
+
+    return mysql.connector.connect(**db_config)
 
     # Enable secure TLS for TiDB Cloud
     if os.environ.get('DB_SSL', 'false').lower() == 'true':
@@ -126,52 +130,71 @@ def event_detail(event_id):
 # Student registration routes
 # ---------------------------------------------------------------------------
 
+
 @app.route('/events/<int:event_id>/register', methods=['GET', 'POST'])
 def register_event(event_id):
-    """Registration form for a student to register for an event."""
+    """Register a student for an event with database error handling."""
+
     if request.method == 'POST':
-        # Collect form data
         name = request.form.get('name', '').strip()
         email = request.form.get('email', '').strip()
         phone = request.form.get('phone', '').strip()
         department = request.form.get('department', '').strip()
         year_of_study = request.form.get('year_of_study', '').strip()
 
-        # Validate input
-        error = _validate_registration(name, email, phone, department, year_of_study)
+        form_data = {
+            'name': name,
+            'email': email,
+            'phone': phone,
+            'department': department,
+            'year_of_study': year_of_study
+        }
+
+        error = _validate_registration(
+            name, email, phone, department, year_of_study
+        )
+
         if error:
             flash(error, 'error')
-            # Re-fetch the event for the template
+
             try:
                 conn = get_db_connection()
                 cursor = conn.cursor(dictionary=True)
                 try:
-                    cursor.execute('SELECT * FROM events WHERE id = %s', (event_id,))
+                    cursor.execute(
+                        'SELECT * FROM events WHERE id = %s', (event_id,)
+                    )
                     event = cursor.fetchone()
                 finally:
                     cursor.close()
                     conn.close()
+
             except mysql.connector.Error:
-                event = None
+                app.logger.exception("Failed to fetch event")
+                flash('Unable to load event. Please try again later.', 'error')
+                return redirect(url_for('index'))
 
             if not event:
                 flash('Event not found.', 'error')
                 return redirect(url_for('index'))
 
-            return render_template('register.html', event=event,
-                                   form={'name': name, 'email': email,
-                                         'phone': phone, 'department': department,
-                                         'year_of_study': year_of_study})
+            return render_template(
+                'register.html', event=event, form=form_data
+            )
 
-        # Attempt registration with transaction for seat safety
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        conn = None
+        cursor = None
+        event = None
+
         try:
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True)
+
             conn.start_transaction()
 
-            # Lock the event row to prevent overselling seats
             cursor.execute(
-                'SELECT * FROM events WHERE id = %s FOR UPDATE', (event_id,)
+                'SELECT * FROM events WHERE id = %s FOR UPDATE',
+                (event_id,)
             )
             event = cursor.fetchone()
 
@@ -180,60 +203,92 @@ def register_event(event_id):
                 flash('Event not found.', 'error')
                 return redirect(url_for('index'))
 
-            # Count current registrations
             cursor.execute(
-                'SELECT COUNT(*) AS reg_count FROM registrations WHERE event_id = %s',
+                'SELECT COUNT(*) AS reg_count FROM registrations '
+                'WHERE event_id = %s',
                 (event_id,)
             )
             reg_count = cursor.fetchone()['reg_count']
 
             if reg_count >= event['seats']:
                 conn.rollback()
-                flash('Sorry, this event is fully booked. No seats available.', 'error')
-                return render_template('register.html', event=event,
-                                       form={'name': name, 'email': email,
-                                             'phone': phone, 'department': department,
-                                             'year_of_study': year_of_study})
+                flash(
+                    'Sorry, this event is fully booked. No seats available.',
+                    'error'
+                )
+                return render_template(
+                    'register.html', event=event, form=form_data
+                )
 
-            # Insert registration
             cursor.execute(
-                'INSERT INTO registrations (event_id, name, email, phone, department, year_of_study) '
+                'INSERT INTO registrations '
+                '(event_id, name, email, phone, department, year_of_study) '
                 'VALUES (%s, %s, %s, %s, %s, %s)',
                 (event_id, name, email, phone, department, int(year_of_study))
             )
+
             conn.commit()
 
         except mysql.connector.IntegrityError:
-            # Duplicate email for this event
-            conn.rollback()
-            # Re-fetch event for template
-            cursor2 = conn.cursor(dictionary=True)
-            try:
-                cursor2.execute('SELECT * FROM events WHERE id = %s', (event_id,))
-                event = cursor2.fetchone()
-            finally:
-                cursor2.close()
+            if conn:
+                conn.rollback()
 
-            flash('You have already registered for this event with this email address.', 'error')
-            return render_template('register.html', event=event,
-                                   form={'name': name, 'email': email,
-                                         'phone': phone, 'department': department,
-                                         'year_of_study': year_of_study})
+            flash(
+                'You have already registered for this event with this email address.',
+                'error'
+            )
+
+            if event:
+                return render_template(
+                    'register.html', event=event, form=form_data
+                )
+
+            return redirect(url_for('index'))
+
+        except mysql.connector.Error:
+            if conn:
+                conn.rollback()
+
+            app.logger.exception("Event registration database error")
+            flash(
+                'Registration failed due to a database error. Please try again later.',
+                'error'
+            )
+            return redirect(url_for('index'))
+
         finally:
-            cursor.close()
-            conn.close()
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
-        return render_template('registration_success.html', event=event, name=name)
+        return render_template(
+            'registration_success.html', event=event, name=name
+        )
 
-    # GET — show registration form
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    # GET: Display registration form
+    conn = None
+    cursor = None
+
     try:
-        cursor.execute('SELECT * FROM events WHERE id = %s', (event_id,))
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            'SELECT * FROM events WHERE id = %s', (event_id,)
+        )
         event = cursor.fetchone()
+
+    except mysql.connector.Error:
+        app.logger.exception("Failed to load registration page")
+        flash('Unable to load event. Please try again later.', 'error')
+        return redirect(url_for('index'))
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
     if not event:
         flash('Event not found.', 'error')
@@ -248,9 +303,9 @@ def register_event(event_id):
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    """Admin login page."""
-    # Already logged in — go to dashboard
-    if 'admin_logged_in' in session:
+    """Secure admin login page."""
+
+    if session.get('admin_logged_in'):
         return redirect(url_for('admin_dashboard'))
 
     if request.method == 'POST':
@@ -261,25 +316,32 @@ def admin_login():
             flash('Username and password are required.', 'error')
             return render_template('login.html')
 
-        # Look up admin in DB
         try:
             conn = get_db_connection()
             cursor = conn.cursor(dictionary=True)
+
             try:
                 cursor.execute(
-                    'SELECT * FROM admins WHERE username = %s', (username,)
+                    'SELECT * FROM admins WHERE username = %s',
+                    (username,)
                 )
                 admin = cursor.fetchone()
             finally:
                 cursor.close()
                 conn.close()
+
         except mysql.connector.Error:
+            app.logger.exception("Admin login database error")
             flash('Database error. Please try again later.', 'error')
             return render_template('login.html')
 
-        if admin and check_password_hash(admin['password_hash'], password):
+        if admin and check_password_hash(
+            admin['password_hash'], password
+        ):
+            session.clear()
             session['admin_logged_in'] = True
             session['admin_username'] = admin['username']
+
             flash('Logged in successfully.', 'success')
             return redirect(url_for('admin_dashboard'))
 
@@ -292,11 +354,9 @@ def admin_login():
 @app.route('/admin/logout')
 def admin_logout():
     """Log out the admin and clear session."""
-    session.pop('admin_logged_in', None)
-    session.pop('admin_username', None)
+    session.clear()
     flash('You have been logged out.', 'success')
     return redirect(url_for('admin_login'))
-
 
 # ---------------------------------------------------------------------------
 # Admin routes — event CRUD (all protected)
@@ -583,49 +643,33 @@ def delete_registration(reg_id):
 # ---------------------------------------------------------------------------
 # Validation helpers
 # ---------------------------------------------------------------------------
-
-def _validate_event(title, event_date, venue, seats):
-    """Return an error message string, or None if valid."""
-    if not title:
-        return 'Title is required.'
-    if not venue:
-        return 'Venue is required.'
-    if not event_date:
-        return 'Event date is required.'
-    # Check date format
-    from datetime import datetime
-    try:
-        datetime.strptime(event_date, '%Y-%m-%d')
-    except ValueError:
-        return 'Event date must be a valid date (YYYY-MM-DD).'
-    # Check seats
-    if not seats:
-        return 'Seats are required.'
-    try:
-        seats_int = int(seats)
-        if seats_int <= 0:
-            return 'Seats must be a positive integer.'
-    except ValueError:
-        return 'Seats must be a positive integer.'
-    return None
-
-
 def _validate_registration(name, email, phone, department, year_of_study):
-    """Return an error message string, or None if valid."""
+    """Validate student registration details."""
+
     if not name:
         return 'Full Name is required.'
+    if len(name) < 2 or len(name) > 100:
+        return 'Name must be between 2 and 100 characters.'
+    if not re.match(r"^[A-Za-z ]+$", name):
+        return 'Name must contain only letters and spaces.'
+
     if not email:
         return 'Email Address is required.'
-    # Basic email format check
+    if len(email) > 254:
+        return 'Email address is too long.'
     if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email):
         return 'Please enter a valid email address.'
+
     if not phone:
         return 'Phone Number is required.'
-    # Phone: digits, optional leading +, 7-15 digits
     if not re.match(r'^\+?\d{7,15}$', phone):
         return 'Please enter a valid phone number (7-15 digits).'
+
     if not department:
         return 'Department is required.'
+    if len(department) > 100:
+        return 'Department name is too long.'
+
     if not year_of_study:
         return 'Year of Study is required.'
     try:
@@ -634,9 +678,31 @@ def _validate_registration(name, email, phone, department, year_of_study):
             return 'Year of Study must be between 1 and 6.'
     except ValueError:
         return 'Year of Study must be a number.'
+
     return None
+def _validate_event(title, event_date, venue, seats):
+    if not title:
+        return 'Title is required.'
 
+    if not event_date:
+        return 'Event date is required.'
 
+    try:
+        datetime.strptime(event_date, '%Y-%m-%d')
+    except ValueError:
+        return 'Event date must be a valid date (YYYY-MM-DD).'
+
+    if not venue:
+        return 'Venue is required.'
+
+    try:
+        seats_int = int(seats)
+        if seats_int <= 0:
+            return 'Seats must be a positive integer.'
+    except (ValueError, TypeError):
+        return 'Seats must be a positive integer.'
+
+    return None
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------

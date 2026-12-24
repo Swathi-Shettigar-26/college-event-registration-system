@@ -79,14 +79,25 @@
 
             <p class="card-desc">{{ event.description }}</p>
 
-            <div class="seat-meter">
-                <p class="card-seats">
-                    Seats: {{ event.seats - event.reg_count }} / {{ event.seats }} available
-                </p>
-                <div class="progress-track" aria-hidden="true">
-                    <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>
-                </div>
-            </div>
+             <div class="seat-meter">
+    <p class="card-seats">
+        {% if available > 0 %}
+            {{ available }} of {{ event.seats }} seats available
+        {% else %}
+            No seats available
+        {% endif %}
+    </p>
+
+    <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Event registration capacity"
+        aria-valuenow="{{ fill_pct }}"
+        aria-valuemin="0"
+        aria-valuemax="100"
+    >
+ <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>    </div>
+</div>
 
             <div class="card-actions">
                 <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-small">View Details</a>

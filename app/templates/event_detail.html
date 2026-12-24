@@ -24,7 +24,11 @@
 
         <h1>{{ event.title }}</h1>
 
-        <p class="detail-desc">{{ event.description }}</p>
+         {% if event.description %}
+<p class="detail-desc">{{ event.description }}</p>
+{% else %}
+<p class="detail-desc">Event details will be updated soon.</p>
+{% endif %}
     </article>
 
     <aside class="detail-sidebar">
@@ -40,17 +44,34 @@
             </div>
             <div class="detail-meta-item">
                 <span class="detail-meta-label">Availability</span>
-                <span class="detail-meta-value">{{ event.seats - event.reg_count }} / {{ event.seats }} seats available</span>
-                <div class="progress-track" style="margin-top: 8px;" aria-hidden="true">
-                    <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>
+ <span class="detail-meta-value">
+    {% if available > 0 %}
+        {{ available }} of {{ event.seats }} seats available
+    {% else %}
+        No seats available
+    {% endif %}
+</span>
+<div
+    class="progress-track"
+    style="margin-top: 8px;"
+    role="progressbar"
+    aria-label="Event registration capacity"
+    aria-valuenow="{{ fill_pct }}"
+    aria-valuemin="0"
+    aria-valuemax="100"
+>
+                     <div class="progress-fill" style="width: {{ fill_pct }}%;"></div>
                 </div>
             </div>
         </div>
 
         <div class="card-actions" style="flex-direction: column;">
             {% if event.seats - event.reg_count > 0 %}
-            <a href="{{ url_for('register_event', event_id=event.id) }}" class="btn btn-primary btn-block">Register Now</a>
-            {% else %}
+ <a href="{{ url_for('register_event', event_id=event.id) }}"
+   class="btn btn-primary btn-block"
+   aria-label="Register for {{ event.title }}">
+    Register Now
+</a>            {% else %}
             <span class="btn btn-disabled btn-block">Fully Booked</span>
             {% endif %}
             <a href="{{ url_for('index') }}" class="btn btn-block">← Back to Events</a>

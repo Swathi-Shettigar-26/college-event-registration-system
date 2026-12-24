@@ -4,9 +4,7 @@
 
 {% block content %}
 <div class="admin-shell">
-    <aside class="admin-sidebar">
-        <div class="sidebar-heading">Admin Navigation</div>
-        <ul class="sidebar-nav">
+ <div class="sidebar-heading" id="admin-navigation-heading">Admin Navigation</div>        <ul class="sidebar-nav">
             <li>
                 <a href="{{ url_for('admin_dashboard') }}" class="active">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -165,7 +163,11 @@
                     <span class="badge badge-lavender">Live Breakdown</span>
                 </div>
                 <div class="chart-wrap">
-                    <canvas id="regChart"></canvas>
+                    <canvas
+    id="regChart"
+    role="img"
+    aria-label="Bar chart showing registrations and available seats for each event"
+></canvas>
                 </div>
             </div>
 
@@ -178,10 +180,10 @@
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Event</th>
-                                <th>Total Seats</th>
-                                <th>Registered</th>
-                                <th>Available</th>
+                               <th scope="col">Event</th>
+<th scope="col">Total Seats</th>
+<th scope="col">Registered</th>
+<th scope="col">Available</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -211,10 +213,10 @@
                 <table class="admin-table">
                     <thead>
                         <tr>
-                            <th>Student</th>
-                            <th>Email</th>
-                            <th>Event</th>
-                            <th>Registered At</th>
+                             <th scope="col">Student</th>
+<th scope="col">Email</th>
+<th scope="col">Event</th>
+<th scope="col">Registered At</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -254,11 +256,11 @@
                 <table class="admin-table">
                     <thead>
                         <tr>
-                            <th>Title</th>
-                            <th>Date</th>
-                            <th>Venue</th>
-                            <th>Seats</th>
-                            <th>Actions</th>
+                            <th scope="col">Title</th>
+<th scope="col">Date</th>
+<th scope="col">Venue</th>
+<th scope="col">Seats</th>
+<th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -273,7 +275,13 @@
                                 <form method="POST" action="{{ url_for('delete_event', event_id=event.id) }}"
                                       onsubmit="return confirm('Are you sure you want to delete this event?');"
                                       style="display:inline;">
-                                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                                    <button
+    type="submit"
+    class="btn btn-small btn-danger"
+    aria-label="Delete {{ event.title }}"
+>
+    Delete
+</button>
                                 </form>
                             </td>
                         </tr>
