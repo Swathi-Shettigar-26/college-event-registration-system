@@ -82,11 +82,12 @@
         <!-- Search and filter bar -->
         <div class="filter-card">
             <form method="GET" action="{{ url_for('manage_registrations') }}" class="filter-bar">
-                <input type="text" name="search" placeholder="Search by name or email..."
-                       value="{{ search }}" class="filter-input">
+<input type="text" name="search" id="registration-search"
+       aria-label="Search registrations by student name or email"
+       placeholder="Search by name or email..."                        value="{{ search }}" class="filter-input">
 
-                <select name="event_id" class="filter-select">
-                    <option value="">All Events</option>
+ <select name="event_id" id="registration-event-filter"
+        aria-label="Filter registrations by event" class="filter-select">                    <option value="">All Events</option>
                     {% for event in events %}
                     <option value="{{ event.id }}" {{ 'selected' if event_filter|string == event.id|string else '' }}>
                         {{ event.title }}
@@ -114,16 +115,15 @@
                 <table class="admin-table">
                     <thead>
                         <tr>
-                            <th>ID</th>
-                            <th>Student Name</th>
-                            <th>Email</th>
-                            <th>Phone</th>
-                            <th>Department</th>
-                            <th>Year</th>
-                            <th>Event</th>
-                            <th>Registered At</th>
-                            <th>Action</th>
-                        </tr>
+                            <th scope="col">ID</th>
+                             <th>Student Name</th>
+<th>Email</th>
+<th>Phone</th>
+<th>Department</th>
+<th>Year</th>
+<th>Event</th>
+<th>Registered At</th>
+<th>Action</th>
                     </thead>
                     <tbody>
                         {% for reg in registrations %}

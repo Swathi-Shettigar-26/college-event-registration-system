@@ -30,14 +30,15 @@
         <form method="POST" class="event-form">
             <div class="form-group">
                 <label for="title">Title *</label>
-                <input type="text" id="title" name="title" placeholder="e.g. Tech Talk 2026"
+                <input type="text" id="title" name="title" maxlength="150"
+       minlength="3" autocomplete="off" placeholder="e.g. Tech Talk 2026"
                        value="{{ event.get('title', '') if event else '' }}" required>
             </div>
 
             <div class="form-group">
                 <label for="description">Description</label>
-                <textarea id="description" name="description" rows="4" placeholder="Brief summary of the event...">{{ event.get('description', '') if event else '' }}</textarea>
-            </div>
+ <textarea id="description" name="description" rows="4"
+          maxlength="1000" placeholder="Brief summary of the event...">            </div>
 
             <div class="form-row">
                 <div class="form-group">
@@ -55,8 +56,8 @@
 
             <div class="form-group">
                 <label for="venue">Venue *</label>
-                <input type="text" id="venue" name="venue" placeholder="e.g. Auditorium A"
-                       value="{{ event.get('venue', '') if event else '' }}" required>
+ <input type="text" id="venue" name="venue" maxlength="150"
+       placeholder="e.g. Auditorium A"                       value="{{ event.get('venue', '') if event else '' }}" required>
             </div>
 
             <div class="form-actions">
