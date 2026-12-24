@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import re
 from functools import wraps
@@ -679,7 +680,29 @@ def _validate_registration(name, email, phone, department, year_of_study):
         return 'Year of Study must be a number.'
 
     return None
+def _validate_event(title, event_date, venue, seats):
+    if not title:
+        return 'Title is required.'
 
+    if not event_date:
+        return 'Event date is required.'
+
+    try:
+        datetime.strptime(event_date, '%Y-%m-%d')
+    except ValueError:
+        return 'Event date must be a valid date (YYYY-MM-DD).'
+
+    if not venue:
+        return 'Venue is required.'
+
+    try:
+        seats_int = int(seats)
+        if seats_int <= 0:
+            return 'Seats must be a positive integer.'
+    except (ValueError, TypeError):
+        return 'Seats must be a positive integer.'
+
+    return None
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
