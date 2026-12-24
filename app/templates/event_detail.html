@@ -24,7 +24,11 @@
 
         <h1>{{ event.title }}</h1>
 
-        <p class="detail-desc">{{ event.description }}</p>
+         {% if event.description %}
+<p class="detail-desc">{{ event.description }}</p>
+{% else %}
+<p class="detail-desc">Event details will be updated soon.</p>
+{% endif %}
     </article>
 
     <aside class="detail-sidebar">
